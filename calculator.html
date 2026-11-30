@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaCalc - Calculator</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #101827;
+    color: white;
+}
+
+.calculator {
+    width: 340px;
+    padding: 25px;
+    border-radius: 25px;
+    background: #1b2739;
+    box-shadow: 0 15px 45px #0008;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 25px;
+}
+
+.header h2 {
+    font-size: 23px;
+    letter-spacing: 1px;
+}
+
+.header span {
+    color: #45d6ff;
+    font-size: 12px;
+}
+
+.display {
+    background: #101827;
+    padding: 18px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    text-align: right;
+    overflow: hidden;
+}
+
+#history {
+    color: #8495aa;
+    font-size: 14px;
+    min-height: 20px;
+}
+
+#screen {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: white;
+    font-size: 32px;
+    text-align: right;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+button {
+    height: 60px;
+    border: none;
+    border-radius: 14px;
+    background: #29394f;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #3c5270;
+    transform: translateY(-3px);
+}
+
+button:active {
+    transform: scale(0.94);
+}
+
+.operator {
+    color: #45d6ff;
+    background: #233e55;
+}
+
+.clear {
+    color: #ff7777;
+    background: #492d3b;
+}
+
+.equal {
+    background: #16a5d5;
+    color: white;
+    grid-column: span 2;
+}
+
+.equal:hover {
+    background: #0786b4;
+}
+
+.zero {
+    grid-column: span 2;
+}
+
+.footer {
+    text-align: center;
+    color: #71849d;
+    font-size: 11px;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <div class="header">
+        <h2>NovaCalc.</h2>
+        <span>SMART MODE ●</span>
+    </div>
+
+    <div class="display">
+        <div id="history">Ready to calculate</div>
+        <input type="text" id="screen"
+        value="0" readonly>
+    </div>
+
+    <div class="buttons">
+        <button class="clear" onclick="clearScreen()">AC</button>
+        <button class="operator" onclick="deleteLast()">DEL</button>
+        <button class="operator" onclick="append('%')">%</button>
+        <button class="operator" onclick="append('/')">÷</button>
+
+        <button onclick="append('7')">7</button>
+        <button onclick="append('8')">8</button>
+        <button onclick="append('9')">9</button>
+        <button class="operator" onclick="append('*')">×</button>
+
+        <button onclick="append('4')">4</button>
+        <button onclick="append('5')">5</button>
+        <button onclick="append('6')">6</button>
+        <button class="operator" onclick="append('-')">−</button>
+
+        <button onclick="append('1')">1</button>
+        <button onclick="append('2')">2</button>
+        <button onclick="append('3')">3</button>
+        <button class="operator" onclick="append('+')">+</button>
+
+        <button class="zero" onclick="append('0')">0</button>
+        <button onclick="append('.')">.</button>
+        <button class="equal" onclick="calculate()">=</button>
+    </div>
+
+    <div class="footer">
+        NOVACALC © 2026 | Made for everyday maths
+    </div>
+
+</div>
+
+<script>
+let expression = "";
+let justCalculated = false;
+
+const screen = document.getElementById("screen");
+const history = document.getElementById("history");
+
+function updateDisplay() {
+    screen.value = expression || "0";
+}
+
+function append(value) {
+    if (justCalculated && !"+-*/%".includes(value)) {
+        expression = "";
+    }
+
+    justCalculated = false;
+
+    if ("+-*/%".includes(value)) {
+        if (expression === "" && value !== "-") return;
+
+        if (/[+\-*/%]$/.test(expression)) {
+            expression = expression.slice(0, -1);
+        }
+    }
+
+    expression += value;
+    updateDisplay();
+    history.textContent = "Calculating...";
+}
+
+function clearScreen() {
+    expression = "";
+    history.textContent = "Ready to calculate";
+    justCalculated = false;
+    updateDisplay();
+}
+
+function deleteLast() {
+    expression = expression.slice(0, -1);
+    justCalculated = false;
+    updateDisplay();
+}
+
+function calculate() {
+    if (!expression) return;
+
+    try {
+        if (!/^[0-9+\-*/%.() ]+$/.test(expression)) {
+            throw new Error("Invalid input");
+        }
+
+        let result = Function(
+            '"use strict"; return (' + expression + ')'
+        )();
+
+        if (!Number.isFinite(result)) {
+            throw new Error("Invalid calculation");
+        }
+
+        history.textContent = expression + " =";
+        expression = String(Number(result.toPrecision(12)));
+        updateDisplay();
+        justCalculated = true;
+
+    } catch (error) {
+        screen.value = "Error";
+        history.textContent = "Check your expression";
+        expression = "";
+        justCalculated = false;
+    }
+}
+
+// Keyboard support
+document.addEventListener("keydown", function(event) {
+
+    if (/^[0-9.+\-*/%]$/.test(event.key)) {
+        append(event.key);
+    }
+
+    else if (event.key === "Enter" || event.key === "=") {
+        calculate();
+    }
+
+    else if (event.key === "Backspace") {
+        deleteLast();
+    }
+
+    else if (event.key === "Escape") {
+        clearScreen();
+    }
+
+});
+
+</script>
+
+</body>
+</html>
